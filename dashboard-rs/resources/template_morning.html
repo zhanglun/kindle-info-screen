@@ -4,162 +4,118 @@
 <meta charset="utf-8">
 <!-- kindle-template: name=晨报 orientations=portrait,landscape -->
 <style>
-  /* 晨报 —— 一张坐下来读的报纸。报名压角, 天气做头条(带线稿图标),
-     行情进报价栏, 日程待办倒数日分栏, 热榜收底。白纸墨字, 全靠字排, 不用图。 */
+  /* 晨报 —— 一张坐下来读的报纸, 只有内容没有报头: 天气头条(线稿图标+五日温度带),
+     行情报价栏, 倒数日条, 热榜, 报尾一言。白纸墨字, 全靠字排, 不用图。 */
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 1072px; height: 1448px; background: #fdfdfb; color: #1a1a1a;
     font-family: "Songti SC", "STSong", "SimSun", "Noto Serif SC", serif;
     -webkit-font-smoothing: antialiased; overflow: hidden; }
   .num { font-variant-numeric: tabular-nums; }
-  .page { width: 100%; height: 100%; padding: 44px 76px 38px;
+  .page { width: 100%; height: 100%; padding: 60px 90px 50px;
     display: flex; flex-direction: column; }
-
-  /* 报头: 报名压左, 时刻与期号压右 */
-  .mast { display: flex; justify-content: space-between; align-items: flex-end;
-    border-top: 1px solid #1a1a1a; padding-top: 14px; }
-  .mast-title { display: flex; gap: .4em; font-size: 96px; font-weight: 900; line-height: 1; }
-  .mast-side { text-align: right; padding-bottom: 6px; }
-  .mast-time { font-size: 46px; line-height: 1; font-weight: 400; }
-  .mast-issue { font-size: 19px; color: #5b5a54; margin-top: 10px; letter-spacing: 3px; }
-  .dateline { font-size: 22px; color: #4a4a46; letter-spacing: 2px; margin-top: 14px; }
-  .mast-rule { border-top: 3px solid #1a1a1a; position: relative; margin-top: 12px; }
-  .mast-rule::after { content: ""; position: absolute; left: 0; right: 0; top: 5px;
-    border-top: 1px solid #1a1a1a; }
-
-  /* 天气头条 */
-  .lead { display: grid; grid-template-columns: 5fr 6fr; gap: 44px; margin-top: 30px; }
-  .now .city { font-size: 27px; font-weight: 700; }
-  .now .temp { font-size: 128px; line-height: 1; font-weight: 400; letter-spacing: -2px; }
-  .now .temp small { font-size: 40px; letter-spacing: 0; }
-  .nowline { display: flex; align-items: center; gap: 26px; margin: 8px 0 6px -6px; }
   .wic { stroke: #1a1a1a; fill: none; stroke-width: 1.5;
     stroke-linecap: round; stroke-linejoin: round; }
-  .nowline .wic { width: 76px; height: 76px; flex: none; }
-  .now .sub { font-size: 22px; color: #4a4a46; line-height: 1.7; }
+
+  /* 天气头条 */
+  .lead { display: grid; grid-template-columns: 5fr 6fr; gap: 48px; }
+  .now .city { font-size: 30px; font-weight: 700; }
+  .now .temp { font-size: 170px; line-height: 1; font-weight: 400; letter-spacing: -2px; }
+  .now .temp small { font-size: 46px; letter-spacing: 0; }
+  .nowline { display: flex; align-items: center; gap: 30px; margin: 12px 0 10px -7px; }
+  .nowline .wic { width: 90px; height: 90px; flex: none; }
+  .now .sub { font-size: 24px; color: #4a4a46; line-height: 1.8; }
   .now .aqi { display: inline-block; border: 1.5px solid #1a1a1a;
-    padding: 1px 12px; margin-left: 12px; color: #1a1a1a; }
-  .days { display: flex; flex-direction: column; justify-content: center; gap: 16px; }
-  .day { display: flex; align-items: center; gap: 12px; }
-  .day .dl { width: 68px; font-size: 22px; }
-  .day .di { width: 27px; flex: none; }
-  .day .di .wic { width: 25px; height: 25px; display: block; }
-  .day .dc { flex: 1; font-size: 20px; color: #4a4a46; }
-  .day .dlo { width: 44px; text-align: right; font-size: 21px; color: #4a4a46; }
+    padding: 1px 13px; margin-left: 14px; color: #1a1a1a; }
+  .days { display: flex; flex-direction: column; justify-content: center; gap: 26px; }
+  .day { display: flex; align-items: center; gap: 13px; }
+  .day .dl { width: 74px; font-size: 24px; }
+  .day .di { width: 29px; flex: none; }
+  .day .di .wic { width: 27px; height: 27px; display: block; }
+  .day .dc { flex: 1; font-size: 22px; color: #4a4a46; }
+  .day .dlo { width: 48px; text-align: right; font-size: 23px; color: #4a4a46; }
   .day .track { flex: 1.6; position: relative; height: 7px; align-self: center;
     background: #e6e3da; }
   .day .bar { position: absolute; top: 0; bottom: 0; background: #1a1a1a; }
-  .day .dhi { width: 44px; font-size: 21px; font-weight: 700; }
+  .day .dhi { width: 48px; font-size: 23px; font-weight: 700; }
   .day.today .dl, .day.today .dlo { font-weight: 700; color: #1a1a1a; }
 
   /* 行情报价栏: 只有单位脚注, 不设栏题 */
-  .mkt { margin-top: 30px; border-top: 2px solid #1a1a1a; border-bottom: 2px solid #1a1a1a;
-    padding: 12px 4px 16px; }
+  .mkt { margin-top: 44px; border-top: 2px solid #1a1a1a; border-bottom: 2px solid #1a1a1a;
+    padding: 16px 4px 20px; }
   .unit { text-align: right; font-size: 17px; color: #5b5a54;
-    letter-spacing: 1px; margin-bottom: 12px; }
+    letter-spacing: 1px; margin-bottom: 16px; }
   .mkt-row { display: flex; justify-content: space-between; }
   .coin { text-align: center; min-width: 120px; }
-  .coin .cs { font-size: 20px; font-weight: 700; letter-spacing: 2px; color: #4a4a46; }
-  .coin .cp { font-size: 32px; line-height: 1.3; }
-  .coin .cc { font-size: 20px; color: #4a4a46; }
+  .coin .cs { font-size: 22px; font-weight: 700; letter-spacing: 2px; color: #4a4a46; }
+  .coin .cp { font-size: 40px; line-height: 1.3; }
+  .coin .cc { font-size: 22px; color: #4a4a46; }
 
-  /* 分栏: 日程 / 待办 / 倒数日, 数据格式自解释, 不设栏题 */
-  .cols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);
-    gap: 0 36px; margin-top: 28px; min-height: 0; overflow: hidden; }
-  .col { min-width: 0; }
-  .col + .col { border-left: 1px solid #c9c6bd; padding-left: 36px; }
-  .ev { display: flex; gap: 16px; padding: 7.5px 0; }
-  .ev .et { width: 74px; flex: none; font-size: 21px; }
-  .ev .et.all { font-size: 17px; color: #4a4a46; padding-top: 4px; }
-  .ev .en { font-size: 22px; line-height: 1.45; }
-  .td { display: flex; gap: 12px; padding: 7.5px 0; }
-  .td .ti { flex: none; font-size: 18px; color: #5b5a54; padding-top: 4px; }
-  .td .tx { font-size: 22px; line-height: 1.45;
-    overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cd { display: flex; justify-content: space-between; align-items: baseline;
-    padding: 9px 0; }
-  .cd .cn { font-size: 22px; }
-  .cd .cd2 { font-size: 17px; color: #5b5a54; margin-left: 8px; }
-  .cd .rest { font-size: 21px; color: #4a4a46; }
-  .cd .rest b { font-size: 31px; color: #1a1a1a; font-weight: 700; margin: 0 2px; }
+  /* 倒数日条: 跟在行情后, 竖线分隔, 不设栏题; 禁止收缩换行 */
+  .cdstrip { display: none; justify-content: flex-start; margin-top: 42px; }
+  .cdi { display: flex; align-items: baseline; gap: 9px; padding: 0 26px;
+    flex: none; white-space: nowrap; }
+  .cdi:first-child { padding-left: 0; }
+  .cdi + .cdi { border-left: 1px solid #c9c6bd; }
+  .cdstrip .cn { font-size: 24px; }
+  .cdstrip .cd2 { font-size: 17px; color: #5b5a54; }
+  .cdstrip .rest { font-size: 20px; color: #4a4a46; margin-left: 4px; }
+  .cdstrip .rest b { font-size: 34px; color: #1a1a1a; font-weight: 700; margin: 0 2px; }
   .rest-flag { display: inline-block; border: 1px solid #1a1a1a; font-size: 15px;
-    line-height: 1; padding: 2px 5px 3px; margin-right: 7px; vertical-align: 3px; }
-  .empty { padding-top: 14px; font-size: 20px; color: #5b5a54; letter-spacing: 1px; }
+    line-height: 1; padding: 2px 5px 3px; margin-right: 2px; vertical-align: 4px; }
 
-  /* 热榜: 源名即栏头, 一条淡线隔开分栏区 */
-  .hot { margin-top: 26px; margin-bottom: 18px; border-top: 1px solid #c9c6bd;
-    padding-top: 16px; }
+  /* 热榜: 源名即栏头, 一条淡线隔开行情区 */
+  .hot { margin-top: 44px; margin-bottom: 20px; border-top: 1px solid #c9c6bd;
+    padding-top: 24px; }
   .hot-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); }
-  .src { padding: 0 22px; min-width: 0; }
+  .src { padding: 0 26px; min-width: 0; }
   .src:first-child { padding-left: 0; }
   .src:last-child { padding-right: 0; }
   .src + .src { border-left: 1px solid #c9c6bd; }
-  .src .sn { font-size: 18px; font-weight: 700; letter-spacing: 3px; margin-bottom: 6px; }
-  .src .it { display: flex; gap: 10px; padding: 3.5px 0; }
-  .src .ii { flex: none; font-size: 17px; color: #5b5a54; padding-top: 3px; }
-  .src .it div { font-size: 19px; line-height: 1.5;
+  .src .sn { font-size: 20px; font-weight: 700; letter-spacing: 3px; margin-bottom: 10px; }
+  .src .it { display: flex; gap: 11px; padding: 8px 0; }
+  .src .ii { flex: none; font-size: 18px; color: #5b5a54; padding-top: 4px; }
+  .src .it div { font-size: 22px; line-height: 1.55;
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
   /* 报尾一言: 页内富余的空白都收在这里 */
-  .tail { margin-top: auto; border-top: 1px solid #1a1a1a; padding-top: 16px;
-    text-align: center; font-size: 20px; letter-spacing: 1px; }
+  .tail { margin-top: auto; border-top: 1px solid #1a1a1a; padding-top: 20px;
+    text-align: center; font-size: 22px; letter-spacing: 1px; }
   .tail .who { font-size: 18px; color: #5b5a54; margin-left: 12px; letter-spacing: 2px; }
+  .empty { font-size: 20px; color: #5b5a54; letter-spacing: 1px; }
 
-  /* 横版(1448x1072): 版式同构, 报头压扁, 条块收紧, 条数由 JS 按朝向裁剪 */
+  /* 横版(1448x1072): 版式同构, 条块收紧, 条数由 JS 按朝向裁剪 */
   @media (min-width: 1200px) {
     html, body { width: 1448px; height: 1072px; }
-    .page { padding: 32px 84px 30px; }
-    .mast { padding-top: 10px; }
-    .mast-title { font-size: 56px; }
-    .mast-side { padding-bottom: 3px; }
-    .mast-time { font-size: 33px; }
-    .mast-issue { font-size: 17px; margin-top: 6px; }
-    .dateline { font-size: 20px; margin-top: 10px; }
-    .mast-rule { margin-top: 8px; }
-    .lead { margin-top: 18px; gap: 56px; grid-template-columns: 4fr 7fr; }
-    .now .city { font-size: 24px; }
-    .now .temp { font-size: 96px; }
-    .now .temp small { font-size: 32px; }
-    .nowline { gap: 22px; margin: 4px 0 2px -5px; }
-    .nowline .wic { width: 60px; height: 60px; }
-    .now .sub { font-size: 20px; line-height: 1.65; }
-    .days { gap: 9px; }
-    .day .dl { width: 58px; font-size: 20px; }
-    .day .di { width: 25px; }
-    .day .di .wic { width: 23px; height: 23px; }
-    .day .dc { font-size: 18px; }
-    .day .dlo, .day .dhi { font-size: 19px; width: 42px; }
-    .mkt { margin-top: 20px; padding: 10px 4px 12px; }
-    .unit { margin-bottom: 8px; }
-    .coin .cp { font-size: 26px; }
-    .coin .cc { font-size: 18px; }
-    .cols { margin-top: 20px; gap: 0 30px; }
-    .col + .col { padding-left: 30px; }
-    .ev, .td { padding: 4.5px 0; }
-    .ev .en, .td .tx, .cd .cn { font-size: 20px; }
-    .ev .et { font-size: 19px; }
-    .cd { padding: 5.5px 0; }
-    .cd .rest b { font-size: 26px; }
-    .hot { margin-top: 18px; margin-bottom: 16px; padding-top: 12px; }
-    .src .it { padding: 2.5px 0; }
-    .src .it div { font-size: 18px; }
-    .tail { padding-top: 12px; font-size: 19px; }
+    .page { padding: 40px 96px 38px; }
+    .lead { gap: 60px; grid-template-columns: 4fr 7fr; }
+    .now .city { font-size: 25px; }
+    .now .temp { font-size: 112px; }
+    .now .temp small { font-size: 34px; }
+    .nowline { gap: 24px; margin: 6px 0 4px -6px; }
+    .nowline .wic { width: 66px; height: 66px; }
+    .now .sub { font-size: 21px; line-height: 1.7; }
+    .days { gap: 12px; }
+    .day .dl { width: 62px; font-size: 21px; }
+    .day .di { width: 26px; }
+    .day .di .wic { width: 24px; height: 24px; }
+    .day .dc { font-size: 19px; }
+    .day .dlo, .day .dhi { font-size: 20px; width: 44px; }
+    .mkt { margin-top: 24px; padding: 12px 4px 14px; }
+    .unit { margin-bottom: 10px; }
+    .coin .cp { font-size: 29px; }
+    .coin .cc { font-size: 19px; }
+    .cdstrip { margin-top: 20px; }
+    .cdstrip .cn { font-size: 21px; }
+    .cdstrip .rest b { font-size: 27px; }
+    .hot { margin-top: 22px; margin-bottom: 16px; padding-top: 14px; }
+    .src .it { padding: 3px 0; }
+    .src .it div { font-size: 19px; }
+    .tail { padding-top: 13px; font-size: 20px; }
   }
 </style>
 </head>
 <body>
 <div class="page">
-  <header>
-    <div class="mast">
-      <h1 class="mast-title"><span>晨</span><span>报</span></h1>
-      <div class="mast-side">
-        <div class="mast-time num" id="mtime">--:--</div>
-        <div class="mast-issue" id="issue"></div>
-      </div>
-    </div>
-    <div class="dateline" id="dateline"></div>
-    <div class="mast-rule"></div>
-  </header>
-
   <section class="lead" id="lead" style="display:none">
     <div class="now" id="now"></div>
     <div class="days num" id="days"></div>
@@ -170,17 +126,7 @@
     <div class="mkt-row num" id="mktRow"></div>
   </section>
 
-  <section class="cols">
-    <div class="col" id="colSched">
-      <div id="schedList"></div>
-    </div>
-    <div class="col" id="colTodo">
-      <div id="todoList"></div>
-    </div>
-    <div class="col" id="colCd" style="display:none">
-      <div class="num" id="cdList"></div>
-    </div>
-  </section>
+  <div class="cdstrip num" id="cdstrip"></div>
 
   <section class="hot" id="hot" style="display:none">
     <div class="hot-grid" id="hotGrid"></div>
@@ -191,23 +137,8 @@
 <script>
 const DATA = /*__DATA__*/null;
 const $ = id => document.getElementById(id);
-// 横版高度只有竖版四分之三, 各列表按朝向少放一条
+// 横版高度只有竖版四分之三, 热榜按朝向少放一条
 const LAND = document.documentElement.dataset.orientation === "landscape";
-
-$("mtime").textContent = DATA.time;
-
-// 期号 = 当年第几天, 报头的诚实计数
-{
-  const m = (DATA.date || "").match(/(\d+)月(\d+)日/);
-  if (m) {
-    const d = new Date(DATA.year, m[1] - 1, m[2]);
-    const n = Math.round((d - new Date(DATA.year, 0, 1)) / 864e5) + 1;
-    $("issue").textContent = "第 " + n + " 期";
-  }
-}
-$("dateline").textContent =
-  [DATA.date + " " + DATA.weekday, DATA.lunar ? "农历" + DATA.lunar : "",
-   DATA.jieqi || ""].filter(Boolean).join(" · ");
 
 // 天气线稿图标: 太阳/云/雨/雪/雷/雾, 一套笔画, 按 WMO 代码取
 function wicon(wc) {
@@ -296,27 +227,16 @@ if (coins.length) {
   $("mktRow").innerHTML = '<div class="empty">' + DATA.crypto_error + "</div>";
 }
 
-// 日程 / 待办 / 倒数日
-const evs = (DATA.schedule || []).slice(0, LAND ? 4 : 5);
-$("schedList").innerHTML = evs.length ? evs.map(e =>
-  '<div class="ev"><span class="et num' + (e.all_day ? " all" : "") + '">' +
-  (e.all_day ? "全天" : e.time) + '</span><span class="en">' + e.title + "</span></div>"
-).join("") : '<div class="empty">今日无日程。</div>';
-
-const todos = (DATA.todo || []).slice(0, LAND ? 5 : 6);
-$("todoList").innerHTML = todos.length ? todos.map((t, i) =>
-  '<div class="td"><span class="ti num">' + (i + 1) + '.</span><span class="tx">' +
-  t + "</span></div>").join("")
-  : '<div class="empty">清单已清空。</div>';
-
-const cds = (DATA.countdowns || []).slice(0, LAND ? 4 : 5);
+// 倒数日条
+const cds = (DATA.countdowns || []).slice(0, 4);
 if (cds.length) {
-  $("colCd").style.display = "";
-  $("cdList").innerHTML = cds.map(c =>
-    '<div class="cd"><span><span class="cn">' +
-    (c.holiday ? '<span class="rest-flag">休</span>' : "") + c.name + "</span>" +
-    '<span class="cd2 num">' + c.date + "</span></span>" +
-    '<span class="rest"><b>' + c.days + "</b>天</span></div>").join("");
+  $("cdstrip").style.display = "flex";
+  $("cdstrip").innerHTML = cds.map(c =>
+    '<span class="cdi">' +
+    (c.holiday ? '<span class="rest-flag">休</span>' : "") +
+    '<span class="cn">' + c.name + '</span>' +
+    '<span class="cd2 num">' + c.date + "</span>" +
+    '<span class="rest"><b>' + c.days + "</b>天</span></span>").join("");
 }
 
 // 热榜: 源名(微博/B站/GitHub)即栏头; 空源(如微博接口拿不到数据)整栏隐藏

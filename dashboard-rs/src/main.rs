@@ -34,7 +34,7 @@ const EMBEDDED_RESOURCES: &[(&str, &str)] = &[
 
 /// 内置资源版本: 升级时刷新"程序文件"(模板/农历表/webui); config.json 与 todo.txt
 /// 是用户数据, 仅在缺失时创建, 永不覆盖。改过内置模板的话升级后需要重新套用。
-const RESOURCE_VERSION: &str = "41";
+const RESOURCE_VERSION: &str = "42";
 
 /// 数据目录: 环境变量 > .app 内嵌运行(macOS) > 可执行文件旁的 resources/
 fn base_dir() -> PathBuf {
