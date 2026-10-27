@@ -54,7 +54,7 @@ Kindle 拉取地址: http://<本机局域网IP>:8787/dashboard.png
 | `config.json` | 全部配置（字段见下节） |
 | `todo.txt` | 待办清单，每行一条，改完等下个刷新周期自动上屏 |
 | `template*.html` | 版面模板 |
-| `calendar_table.json` | 农历+节气数据表（2024–2100） |
+| `calendar_table.json` | 农历+节气数据表（2024–2101） |
 | `webui.html` | Web 配置页（缺失时用程序内置的） |
 | `out/dashboard.png` | Kindle 拉取的图 |
 | `out/app.log` | 运行日志（排查问题先看这里） |
@@ -79,6 +79,7 @@ Kindle 拉取地址: http://<本机局域网IP>:8787/dashboard.png
 | `schedule_urls` | `["https://…ics"]` | 日程 ics 订阅，非空即启用 |
 | `hotlist_sources` | `["github","weibo","bilibili"]` | 热榜聚合，非空即启用 |
 | `frame_mode` | `moon` / `wallpaper` | 相框夜画画面:月相(默认)或 Bing 每日一图。Bing 下载直连不走系统代理, 按天缓存 |
+| `crypto` | 币种 id 列表，默认 bitcoin/ethereum/binancecoin/solana/ripple | 晨报模板行情报价栏（CoinGecko，价格 + 1h/24h 涨跌），留空关闭 |
 | `kindle_host` | 空 = 关闭推送 | Kindle 的 IP；设置后渲染完成即 SSH 通知拉图 |
 | `kindle_user` | `root` | SSH 用户名 |
 | `kindle_ssh_port` | `2222` | SSH 端口（KOReader Dropbear 默认 2222） |

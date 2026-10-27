@@ -20,7 +20,7 @@
 kindle-info-screen/
 ├── dashboard-rs/       ★ 信息屏渲染服务(Rust,唯一实现;原 Python 版已删除)
 │   ├── src/            抓数据/农历查表/渲染/HTTP 服务/托盘菜单
-│   ├── resources/      内置资源:配置、模板、农历节气表(2024–2100)
+│   ├── resources/      内置资源:配置、模板、农历节气表(2024–2101)
 │   ├── gen_tables.py   用 lunar_python 预生成农历/节气数据表(工具脚本,非服务)
 │   └── make-app.sh     打包 macOS .app / make-win.sh 交叉编译 Windows(详见 dashboard-rs/README.md)
 ├── kindle-fixes/       已部署到 Kindle 的修复脚本留档(SSH 推送、KOReader、刷屏修复)

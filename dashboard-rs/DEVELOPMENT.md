@@ -9,14 +9,17 @@ API 契约、测试与打包。日常使用见根目录 [USAGE.md](../USAGE.md)�
 |---|---|
 | `main.rs` | 入口：三种启动模式（托盘/`serve`/`once`）、资源释放与版本升级、渲染/推送线程、托盘事件循环、Windows 控制台附着 |
 | `server.rs` | HTTP 服务：Kindle 拉图 + 静态文件 + Web 配置页 + 全部 API |
-| `render.rs` | 渲染：模板注入 → Edge/Chrome 无头截图 → 灰度化；模板扫描与元数据解析 |
-| `data.rs` | 数据抓取：天气/空气/一言/RSS/待办/倒数日 → 组装模板 JSON；各部分独立容错 |
-| `extras.rs` | 扩展数据：日程(ics)、热榜聚合(github/weibo/bilibili)、Bing 每日壁纸（裁切+Floyd–Steinberg 抖动成 1-bit 灰度，按天缓存） |
+| `render.rs` | 渲染：模板注入 → 截图(macOS WKWebView sidecar 优先,浏览器回退) → 灰度化；模板扫描与元数据解析 |
+| `data.rs` | 数据抓取：天气/空气/一言/RSS/待办/倒数日/行情/成语/日月位置 → 组装模板 JSON；各部分独立容错 |
+| `extras.rs` | 扩展数据：日程(ics)、热榜聚合(github/weibo/bilibili)、加密行情(CoinGecko, 1h/24h 涨跌)、Bing 每日壁纸（裁切+Floyd–Steinberg 抖动成 1-bit 灰度，按天缓存） |
 | `lunar.rs` | 农历/节气/月相：查 `calendar_table.json`（月相按朔望月周期本地推算） |
+| `astro.rs` | 天文计算：太阳/月亮地平坐标（Meeus 低精度，太阳误差 <0.5°），供天穹模板按真实位置摆放日月 |
+| `idioms.rs` | 每日成语：内置 `idioms.json` 按一年中的第几天轮换，零联网 |
 | `config.rs` | 配置读取：字段级容错，单字段坏只回退该字段默认值并 `warn_once` |
 
 外部依赖刻意少：`tiny_http`（HTTP）、`reqwest`（抓取；Windows 走 schannel，
-其余 rustls）、`image`（灰度）、`tray-icon`+`winit`（托盘）、`chrono`、`serde_json`。
+其余 rustls）、`image`（灰度）、`tray-icon`+`winit`（托盘）、`chrono`、`serde_json`、
+`feed-rs`（RSS 解析）、`socket2`（SO_REUSEADDR）。
 
 ## 启动流程与线程模型
 
@@ -96,8 +99,8 @@ Web 页 `/api/templates` 与渲染即按此识别。两点注意：
 
 ## 规划中：时钟层渲染
 
-分钟级本地时钟改造（背景图时间挖空 + `dashboard_bg.png`/`layout.txt` 输出 +
-Kindle 端 FBInk 局刷）的目标架构与分阶段计划见根目录 [../PLAN.md](../PLAN.md)；
+分钟级本地时钟改造（`dashboard.png` 直接输出时间挖空的背景图 + `layout.txt`/字体
+下发 + Kindle 端 FBInk 局刷）的目标架构与分阶段计划见根目录 [../PLAN.md](../PLAN.md)；
 落地时在本文件补充相应的开发说明。
 
 ## 农历表再生成

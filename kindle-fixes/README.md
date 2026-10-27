@@ -56,7 +56,8 @@ Kindle 睡眠时 SSH 不可达，程序会按 `push_retry_min` 重试。
 
 已确定在 onlinescreensaver 适配版上增加「分钟 tick 快速路径」：rtcWakeup 每分钟
 唤醒、不联网、用 FBInk 把时间画到背景图的预留矩形（Mac 端背景图将把时间挖空并
-输出 layout）。改动点集中在 `config.sh`（CLOCK_TICK 开关）与 `scheduler.sh`
-（tick/下载分流），custom-screensaver 不动。动手前先按根目录
+输出 layout）。改动点集中在 `config.sh`（CLOCK_TICK 开关）、`scheduler.sh`
+（tick/下载分流）与 `update.sh`（下载轮顺带缓存 layout/字体到本地），
+custom-screensaver 不动。动手前先按根目录
 [../PLAN.md](../PLAN.md) 的阶段 0 实验验证（fbink 参数、1 分钟唤醒可靠性、
 残影与电量），通过后再实施。

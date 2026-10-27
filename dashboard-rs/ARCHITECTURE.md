@@ -130,21 +130,25 @@ graph TB
 | HTTP 服务 | `server.rs` | 全部路由（API/WebUI/供图）、`Shared` 状态定义、请求校验、静态文件白名单 | 主动渲染（只发信号） |
 | 渲染 | `render.rs` | 模板扫描/白名单、数据注入、无头截图、灰度化 | 抓数据（委托 data） |
 | 数据 | `data.rs` | HTTP 客户端、天气/空气/一言/RSS/待办/倒数日、组装模板 JSON | 模板与展示 |
-| 扩展数据 | `extras.rs` | ics 日程、热榜聚合、Bing 壁纸（裁切 + Floyd–Steinberg 抖动 1-bit） | 核心字段 |
+| 扩展数据 | `extras.rs` | ics 日程、热榜聚合、加密行情(CoinGecko)、Bing 壁纸（裁切 + Floyd–Steinberg 抖动 1-bit） | 核心字段 |
 | 农历 | `lunar.rs` | 查表得农历/节气/月相、节假日兜底 | 联网（纯离线） |
+| 天文 | `astro.rs` | 太阳/月亮地平坐标（Meeus 低精度），供天穹模板 | 联网与存储（纯计算） |
+| 成语 | `idioms.rs` | 按日轮换取内置 `idioms.json` | 联网（纯离线） |
 | 配置 | `config.rs` | 字段级容错读取 + 默认值 | 写入（写由 server 做） |
 
 ---
 
 ## 3. 模块关系（src/ 依赖图）
 
-分层清晰，自底向上：**基础层（config/lunar）→ 数据层（data/extras）→ 渲染层
-（render）→ 接口层（server）→ 编排层（main）**。
+分层清晰，自底向上：**基础层（config/lunar/astro/idioms）→ 数据层
+（data/extras）→ 渲染层（render）→ 接口层（server）→ 编排层（main）**。
 
 ```mermaid
 graph BT
     CFGM["config.rs<br/>字段级容错配置"]
     LUNAR["lunar.rs<br/>农历/节气/月相查表"]
+    ASTRO["astro.rs<br/>太阳/月亮天文计算"]
+    IDIOM["idioms.rs<br/>按日轮换成语"]
     EXTRA["extras.rs<br/>ics / 热榜 / 壁纸"]
     DATA["data.rs<br/>核心抓取与数据组装"]
     RENDER["render.rs<br/>模板注入 + 截图 + 灰度"]
@@ -163,6 +167,8 @@ graph BT
     DATA --> EXTRA
     DATA --> CFGM
     DATA --> LUNAR
+    DATA --> ASTRO
+    DATA --> IDIOM
     DATA --> RENDER
     EXTRA --> DATA
 ```
@@ -293,6 +299,9 @@ flowchart TD
     B17 -->|"是"| B18["extras::fetch_hotlist<br/>github/weibo/bilibili 各取5条"]
     B1 --> B19{"wallpaper 开?"}
     B19 -->|"是"| B20["extras::fetch_wallpaper<br/>Bing 下载→cover裁切→FS抖动1-bit<br/>按天缓存 wallpaper.date<br/>失败仅记日志"]
+    B1 --> B21{"crypto 配置非空?"}
+    B21 -->|"是"| B22["extras::fetch_crypto<br/>失败→data.crypto_error"]
+    B1 --> B23["idiom 每日成语(离线按日轮换)<br/>geo 可解析时 sky=日月地平坐标"]
 ```
 
 模板 JSON（`__DATA__`）最终结构：
@@ -310,6 +319,9 @@ flowchart TD
 | `countdowns` | {name,days,date,holiday?}[] | 已排序 |
 | `schedule` | {title,all_day,time}[]? | 今日日程 |
 | `hotlist` | {src,items[{title,hot}]}[]? | 热榜 |
+| `crypto` / `crypto_error` | {sym,price,chg,chg1h}[] / string? | 行情（CoinGecko，`crypto` 配置非空时抓取；`chg`=24h、`chg1h`=1h 涨跌 %）；失败时 `crypto_error` |
+| `idiom` | object | 每日成语（内置表按一年中的第几天轮换，零联网） |
+| `sky` | {sun_alt,sun_az,moon_alt,moon_az}? | 日月地平坐标（度，保留一位小数；城市经纬度可解析时才有），天穹模板用 |
 | `wallpaper` | {file,credit}? | 相框模板用，图片在 `out/wallpaper.png` |
 
 ### 5.4 截图完成判定 `shoot()`
@@ -449,7 +461,7 @@ graph TD
 ## 8. 资源嵌入与升级机制
 
 所有默认资源经 `include_str!` 编译进二进制（单文件分发），首次运行释放到数据目录；
-升级用 `RESOURCE_VERSION`（当前 "41"）与磁盘上的 `resources.version` 比对驱动：
+升级用 `RESOURCE_VERSION`（当前 "42"）与磁盘上的 `resources.version` 比对驱动：
 
 ```mermaid
 flowchart TD
