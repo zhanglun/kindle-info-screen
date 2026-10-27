@@ -28,15 +28,16 @@
 
 ```
 Mac dashboard-rs（模板渲染,时间挖空,每 10–30 分钟一轮）
-  ├── out/dashboard_bg.png ────HTTP───▶ Kindle 下载,覆盖 dashboard.png
-  ├── out/layout.txt（时间矩形 x,y,w,h / 字号 / 字体）──HTTP──▶ tick.sh 读取
-  └── out/dashboard.png（旧整图管线,保留作回退通道）
+  ├── out/dashboard.png（内容即挖空背景图,Kindle 端 IMAGE_URI 与路径全部不变）
+  │     ────HTTP───▶ update.sh 下载;同一轮顺带拉取 layout.txt 与 TTF 到本地缓存
+  └── out/dashboard_full.png（旧整图管线,保留作回退/对比,不部署）
 
 Kindle
   ├─ custom-screensaver（不改）:goingToScreenSaver → FBInk 全屏画 dashboard.png
   └─ onlinescreensaver scheduler（改）:
-       rtcWakeup 每分钟醒 ── 非下载点:tick.sh（fbink 画时间,不联网）→ 继续睡
-                          └─ 下载点:  update.sh（现状不变）
+       rtcWakeup 每分钟醒 ── 非下载点:tick.sh（fbink 画时间,不联网,只读本地
+                          │               缓存的 layout/字体）→ 继续睡
+                          └─ 下载点:  update.sh（现状 + 顺带缓存 layout/字体）
        局刷计数满 N → eips -f 用已下载背景做一次全刷,清残影
 ```
 
@@ -55,10 +56,11 @@ Kindle
 |---|---|---|---|---|
 | E1 | FBInk 能力盘点 | 设备上 `fbink --help`（`/tmp/custom-ss-fbink` 或 `fbink_hf`），核对 `-t` TTF 语法、`-s` 区域刷新、`-W` 波形 | 三类参数齐备 | 无改动 |
 | E2 | 屏保中画字与 shield 共存 | 进屏保后 SSH 手动 `fbink -t … "12:34"`，观察 10 分钟 | 数字稳定显示；解锁后随 GC16 全清消失；stock UI 正常 | 只写帧缓冲，解锁即恢复 |
-| E3 | 1 分钟粒度唤醒可靠性 | 临时把 SCHEDULE 白天档改为 1 分钟（可暂缓 curl），跑 1 小时看 `/tmp/onlinescreensaver.log` 时间戳；`powerd_test -s` 记录电量 | 60±5 秒命中 ≥95%；单次唤醒-入睡 ≤5 秒 | 还原 SCHEDULE，重启对应 upstart job |
-| E4 | 残影速率与全刷效果 | 循环 30 次局刷同一矩形数字，拍照对比；再 `fbink -f` 全刷拍照 | 得出可接受的 局刷/全刷 比（20/30/60） | 无 |
+| E3 | 1 分钟粒度唤醒可靠性 | 临时把 SCHEDULE 白天档改为 1 分钟跑 1 小时，看 `/tmp/onlinescreensaver.log` 时间戳（先按现有完整流程跑即可；验证快速路径时再临时注释 update.sh 的下载段）；`powerd_test -s` 记录电量 | 60±5 秒命中 ≥95%；单次唤醒-入睡 ≤5 秒 | 还原 SCHEDULE，重启对应 upstart job |
+| E4 | 残影速率与全刷效果 | 循环 30 次局刷同一矩形数字，拍照对比；再 `fbink -f` 全刷拍照 | 确认 ≤9 次局刷（白天 10 分钟档的实际上限）观感干净；得出夜间长档的 全刷间隔（20/30/60） | 无 |
 | E5 | PIN/解锁竞争 | 开着 tick，按电源键输 PIN 反复几次；记录 `powerd status` 在输 PIN 时的输出 | PIN 界面无杂讯；据此决定护栏是否够用 | 无 |
 | E6 | 24h 电量 A/B | 第一天维持现状（10 分钟），第二天开 tick；同起点电量对比 | 得出分钟 tick 的真实日均耗电 | 无 |
+| E7（可选） | USB Drive Mode | 插 USB 进入磁盘模式，挂机观察一个下载周期 | tick/下载无报错、无刷屏 | 拔线即恢复 |
 
 E3 是阶段 1 的 go/no-go 判据。
 
@@ -66,25 +68,32 @@ E3 是阶段 1 的 go/no-go 判据。
 
 **Mac 端（dashboard-rs）**
 
-1. `render.rs` 新增第二渲染路径：同一数据但时间字段置空，输出
-   `out/dashboard_bg.png`（横竖版与设备分辨率复用现有逻辑）。
+1. `render.rs` 新增第二渲染路径：同一数据但时间字段置空，**直接输出为
+   `out/dashboard.png`**（Kindle 端 `IMAGE_URI`、custom-screensaver 路径零变更）；
+   横竖版与设备分辨率复用现有逻辑。旧整图管线改为输出 `out/dashboard_full.png`
+   保留（回退/对比用，不部署）。
 2. 输出 `out/layout.txt`：`time_rect=x,y,w,h`、`font_size`、`font`（与模板同款
    TTF 一并 serve）。
 3. `server.rs` 静态白名单补 `.txt`/`.ttf`。
-4. `dashboard.png` 旧管线原样保留（Kindle 端任何异常时可零改动回退）。
 
 **Kindle 端（kindle-fixes/onlinescreensaver 适配版）**
 
-5. `config.sh`：`CLOCK_TICK=1`、`TICK_FONT`、`TICK_RECT`、
+4. `config.sh`：`CLOCK_TICK=1`、`TICK_FONT`、`TICK_RECT`、
    `FULL_REFRESH_EVERY=30`。
-6. 新增 `tick.sh`：`powerd status` 护栏（非屏保态跳过）→ 读 layout →
-   `fbink -t TTF "HH:MM"` → 计数满 N 用已下载背景 `eips -f` 全刷一次。
+5. 新增 `tick.sh`：`powerd status` 护栏（非屏保态跳过）→ 读**本地缓存**的
+   layout 与字体 → `fbink -t TTF "HH:MM"` → 计数满 N 用已下载背景 `eips -f`
+   全刷一次。全程不联网。
+6. `update.sh`：下载背景的同一轮，顺带把 `layout.txt` 与 TTF 拉到本地缓存
+   （如 `/tmp/dashboard/`），供 tick.sh 离线读取。
 7. `scheduler.sh`：`CLOCK_TICK=1` 时 `wait_for` 目标改为「下一分钟」；到下载点
    先跑 `update.sh`，其余唤醒只跑 `tick.sh`。
 8. 先只在白天档（插电场景）启用。
 
 **验收**：屏保挂机 1 小时——时间逐分钟跳变、无黑闪、上锁/解锁/PIN 行为正常、
 残影在可接受范围。
+
+**回滚**：Kindle 侧 `CLOCK_TICK=0`（或还原 SCHEDULE）即回到现状；Mac 侧把
+`dashboard.png` 换回整图输出即可，Kindle 端无需任何改动。
 
 ### 阶段 2：电量与策略
 
@@ -106,7 +115,7 @@ E3 是阶段 1 的 go/no-go 判据。
 | **单一 RTC 唤醒源** | 设备只有一个 RTC 闹钟，`rtcWakeup` 后设会覆盖先设 | tick 与下载必须在同一个 scheduler 循环里；永远不新增第二个调 `rtcWakeup` 的进程 |
 | 时间精度 ±几秒 | 唤醒+绘制耗时 2–5 秒，分钟跳变比手机慢几秒 | 墨水屏时钟的常态，接受 |
 | PIN 弹窗窗口期误画 | tick 恰落在输 PIN 的几秒内且矩形重叠（概率极低） | 先靠 `powerd status` 护栏；E5 实测有观感问题再给 ticker 加 `goingToPasswdDlg` 软锁 |
-| 残影累积 | 局刷不回零灰阶，几十次后发脏 | 局刷为主 + 每 N 次全刷（参考社区值：t0saki 12 次、mattzzw 每小时）；背景图无数字，不存在旧字形残留 |
+| 残影累积 | 局刷不回零灰阶，几十次后发脏。注意白天 10 分钟档 `update.sh` 的 `eips -f` 本身就是全刷，局刷最多累积 9 次；tick 计数全刷真正覆盖的是夜间 60 分钟长档 | 白天无需额外计数；夜间按 `FULL_REFRESH_EVERY`（以 E4 实测为准）；背景图无数字，不存在旧字形残留 |
 | 电量下降 | 每分钟唤醒，从「数周一充」降到「数天一充」量级 | 插电场景可忽略；电池场景用阶段 2 的分档策略；以 E6 实测为准 |
 | 固件升级 | custom-screensaver 上游未官方测试 PW4 | 升级前记录当前固件；关注上游 release notes |
 
