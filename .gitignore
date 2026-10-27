@@ -21,3 +21,10 @@ dashboard-rs/*.zip
 
 # 渲染运行时输出(dashboard.png/渲染中间件/预览图)
 dashboard-rs/out/
+
+# 旧 Python 版遗留目录(含 dropbear 主机私钥,永不入库;确认无用后可整体删除)
+/dashboard/
+
+# 渲染引擎实测的产物目录与编译出的对比工具
+experiments/render-bench/out/
+experiments/render-bench/diff
