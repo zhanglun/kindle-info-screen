@@ -51,3 +51,12 @@ ssh -p 2222 -i ~/.ssh/kindle_id_rsa \\
 确认手动连接成功后，数据目录 `config.json` 中的 `kindle_host` 改为弹窗 IP，
 保留 `kindle_ssh_port: 2222`，最后再将 `push_after_render` 改为 `true` 并重启服务。
 Kindle 睡眠时 SSH 不可达，程序会按 `push_retry_min` 重试。
+
+## 演进：分钟级本地时钟（规划，未部署）
+
+已确定在 onlinescreensaver 适配版上增加「分钟 tick 快速路径」：rtcWakeup 每分钟
+唤醒、不联网、用 FBInk 把时间画到背景图的预留矩形（Mac 端背景图将把时间挖空并
+输出 layout）。改动点集中在 `config.sh`（CLOCK_TICK 开关）与 `scheduler.sh`
+（tick/下载分流），custom-screensaver 不动。动手前先按根目录
+[../PLAN.md](../PLAN.md) 的阶段 0 实验验证（fbink 参数、1 分钟唤醒可靠性、
+残影与电量），通过后再实施。

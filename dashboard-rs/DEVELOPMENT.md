@@ -53,14 +53,18 @@ main
 config::load → data::build_data(抓数据+农历+倒数日…) → 模板字符串替换：
   "/*__DATA__*/null"        ← 模板 JSON（serde 序列化）
   "/*__ORIENTATION__*/portrait" ← 朝向
-→ 写 out/rendered.html → Edge/Chrome 无头 --screenshot（--headless=new 失败退 --headless）
-→ 轮询 PNG 落盘尺寸：>10KB 且连续两次不变视为写完（90s 超时强杀）
+→ 写 out/rendered.html → 截图分流：macOS 优先 WKWebView sidecar
+  （build.rs 用 swiftc 编译 webview_shot，写完 PNG 即退出，同步等待，自带超时；
+  sidecar 缺失或失败时回退浏览器路径）
+  回退路径：Edge/Chrome 无头 --screenshot（--headless=new 失败退 --headless），
+  轮询 PNG 落盘尺寸：>10KB 且连续两次不变视为写完（90s 超时强杀）
 → image::to_luma8 转灰度回写 dashboard.png → 日志 "rendered: dashboard.png N bytes"
 ```
 
 - 截图尺寸：竖版 1072×1448，横版 1448×1072（PW4 面板）。
-- 浏览器探测路径在 `render.rs::BROWSER_CANDIDATES`（Windows/macOS 常见位置）。
-- 无头浏览器临时配置写在 `out/edge_profile/`（在 `target/` 内，不入库）。
+- macOS 渲染零安装（系统 WKWebView sidecar）；Windows 依赖本机 Microsoft Edge，
+  探测路径在 `render.rs::BROWSER_CANDIDATES`（Windows/macOS 常见位置）。
+- 无头浏览器独立 profile 写在数据目录 `out/edge_profile/`。
 
 ## 模板开发
 
@@ -82,13 +86,19 @@ Web 页 `/api/templates` 与渲染即按此识别。两点注意：
 | 模板 | 底色 | 内容 |
 |---|---|---|
 | 画框 `template_gallery.html` | 白 | 水墨月夜(月随真实相位) / Bing 壁纸 + 白纸展签 |
-| 晨报 `template_morning.html` | 白 | 报纸版式: 天气头条(线稿图标+五日温度带) + 行情报价栏(1h 涨跌) + 日程/待办/倒数日分栏 + 热榜 + 报尾一言 |
+| 晨报 `template_morning.html` | 白 | 无报头纯内容: 天气头条(线稿图标+五日温度带) + 行情报价栏(1h 涨跌) + 倒数日条 + 热榜 + 报尾一言 |
 | 相框夜画 `template_frame.html` | 黑 | 大月相 + 星空 + 地平线, 展签(时钟/天气/倒数日/一言) |
 | 诗笺 `template_poem.html` | 黑 | 一言宋体竖排 + 成语侧注 + 月相 |
 | 天穹 `template_horizon.html` | 昼夜灰阶 | 太阳/月亮按真实天文位置摆放(Meeus 低精度算法, 城市经纬度取自天气缓存), 远山 + 白纸展签(时钟/天气/日出日落) |
 
 行情币种在 `config.json` 的 `crypto` 字段配置(CoinGecko id,最多 5 个);
 成语来自内置 `idioms.json`(48 条精选,按日轮换,离线可用)。
+
+## 规划中：时钟层渲染
+
+分钟级本地时钟改造（背景图时间挖空 + `dashboard_bg.png`/`layout.txt` 输出 +
+Kindle 端 FBInk 局刷）的目标架构与分阶段计划见根目录 [../PLAN.md](../PLAN.md)；
+落地时在本文件补充相应的开发说明。
 
 ## 农历表再生成
 

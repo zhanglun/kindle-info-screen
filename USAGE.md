@@ -97,6 +97,10 @@ Kindle 拉取地址: http://<本机局域网IP>:8787/dashboard.png
 
 ## 五、Kindle 端对接
 
+当前屏保链路分工：`custom-screensaver` 负责进屏保时用 FBInk 绘制与解锁恢复，
+`onlinescreensaver` 负责按 SCHEDULE 定时（rtcWakeup 唤醒）从 `IMAGE_URI` 拉图——
+两者均由 Upstart 托管。分钟级本地时钟的改造计划见 [PLAN.md](PLAN.md)。
+
 1. **拉图地址**：Kindle 端
    `/mnt/us/extensions/onlinescreensaver/bin/config.sh` 里的 `IMAGE_URI` 和
    `TEST_DOMAIN` 指向运行服务的电脑 IP（换电脑/换网络后必须同步修改，建议在路由器

@@ -1,12 +1,13 @@
 # Kindle 信息屏项目(Kindle Info Screen)
 
-把 Kindle Paperwhite 10 变成一块墨水屏信息牌:定时渲染日期、天气、农历节气、倒数日、待办、RSS、一言;可开关 日程(ics)、热榜聚合、Bing 每日壁纸(相框模式)。九套版面分属三个设计流派(报纸/状态优先/相框艺术,均含横竖版),Web 页全程配置。
+把 Kindle Paperwhite 4(第 10 代)变成一块墨水屏信息牌:桌面端定时渲染背景图(日期、天气、农历节气、倒数日、待办、RSS、一言;可开关 日程(ics)、热榜聚合、Bing 每日壁纸),Kindle 本地每分钟刷新时间(规划中,见 [PLAN.md](PLAN.md))。五套版面(画框/晨报/相框夜画/诗笺/天穹),支持横竖版,Web 页全程配置。
 
 ## 文档索引
 
 | 文档 | 内容 |
 |---|---|
 | [USAGE.md](USAGE.md) | **启动与使用说明**:三种启动方式、开机自启、config.json 全字段、Kindle 对接、常见问题 |
+| [PLAN.md](PLAN.md) | **方案与开发计划**:分钟级本地时钟的目标架构、阶段 0 验证实验、分阶段实施与回滚 |
 | [dashboard-rs/DEVELOPMENT.md](dashboard-rs/DEVELOPMENT.md) | **开发说明**:代码结构、启动流程、渲染管线、资源升级机制、API 契约、模板开发、测试与打包 |
 | [dashboard-rs/README.md](dashboard-rs/README.md) | 桌面版简介与快速上手 |
 | [PRODUCT.md](PRODUCT.md) | 产品定义与能力版图 |
@@ -53,10 +54,11 @@ cargo run --release -- once            # 只渲染一次(改了模板/配置后�
 - 改版面:编辑 `template*.html` 后等下个刷新周期(或点托盘"立刻刷新")
 - 注意:默认端口 8787,同一台机器同时只能跑一个实例
 
-## 设备当前状态(2026-10-26)
+## 设备当前状态(2026-10-27)
 
 - 固件 5.18.1.1.1,Sanctuary 越狱生效,已刷 Hotfix 防 OTA
-- 已装 KUAL、MRInstaller、onlinescreensaver、custom-screensaver
-- 信息屏已跑通:Kindle 定时从主机拉图(白天每 10 分钟一次),无需数据线
+- 已装 KUAL、MRInstaller、onlinescreensaver、custom-screensaver(均由 Upstart 托管)
+- 信息屏链路已跑通:onlinescreensaver 按 SCHEDULE 经 rtcWakeup 唤醒拉图(白天每 10 分钟),custom-screensaver 在进屏保时用 FBInk 绘制;无需数据线
+- 演进方向已定:分钟级本地时钟(背景低频 + Kindle 局刷),方案与开发计划见 [PLAN.md](PLAN.md)
 - 设备端跑脚本用「书库脚本」机制:documents/ 里的 .sh 会显示为图书馆里的一本书,点开即运行;KPM 命令在主界面搜索栏输入(如 `;kpm install koreader`,英文半角分号)
 - SSH 主动推送(渲染完立即通知 Kindle)已内置:config.json 设 `kindle_host` 即生效,打通步骤见 kindle-fixes/README.md

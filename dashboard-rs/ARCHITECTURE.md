@@ -12,9 +12,9 @@
 农历」等信息渲染成一张 Kindle 墨水屏尺寸的灰度 PNG，Kindle 屏保通过局域网 HTTP
 拉取显示（可选 SSH 主动推送触发）。**
 
-系统只有两个"端"：桌面服务进程（本仓库）与 Kindle 墨水屏（`kindle-fixes/` 提供的
-online_screensaver / KOReader 配置）。桌面进程对外是「数据的消费者」（抓公网 API）
-+「图片的提供者」（HTTP 供图）双重身份。
+系统只有两个"端"：桌面服务进程（本仓库）与 Kindle 墨水屏（`kindle-fixes/` 留档的
+onlinescreensaver 定时拉图 + custom-screensaver 屏保绘制）。桌面进程对外是「数据的
+消费者」（抓公网 API）+「图片的提供者」（HTTP 供图）双重身份。
 
 ```mermaid
 graph TB
@@ -23,7 +23,7 @@ graph TB
             APP["kindle-dashboard 进程<br/>托盘常驻 + HTTP 服务 + 定时渲染"]
         end
         subgraph kp["Kindle Paperwhite 4 墨水屏"]
-            SS["online_screensaver / KOReader<br/>定时或唤醒后拉图"]
+            SS["onlinescreensaver:rtcWakeup 定时唤醒拉图<br/>custom-screensaver:进屏保时 FBInk 绘制"]
             SCR["墨水屏显示 dashboard.png"]
         end
     end
@@ -99,7 +99,7 @@ graph TB
     subgraph disk["数据目录 base_dir/resources/"]
         CFG["config.json ●用户"]
         TODO["todo.txt ●用户"]
-        TPL["template_*.html ×16"]
+        TPL["template_*.html<br/>(5 套白名单 + 回退)"]
         CAL["calendar_table.json<br/>农历/节气表(2024~2101)"]
         WEBUI["webui.html"]
         OUT["out/<br/>dashboard.png · rendered.html<br/>wallpaper.png · app.log<br/>city_cache.json · edge_profile/"]
@@ -251,9 +251,9 @@ flowchart TD
     A4 --> A5
     A5 --> A6["字符串替换注入:<br/>/*__DATA__*/null ← 模板 JSON<br/>/*__ORIENTATION__*/portrait ← 朝向"]
     A6 --> A7["写 out/rendered.html<br/>转绝对路径 file:// URL"]
-    A7 --> A8{"找到 Edge/Chrome?<br/>(BROWSER_CANDIDATES 探测)"}
+    A7 --> A8{"渲染后端可用?<br/>(macOS WKWebView sidecar 优先,<br/>缺失/失败回退 Edge/Chrome 探测)"}
     A8 -->|"否"| X1["报错返回"]
-    A8 -->|"是"| A9["shoot() 无头截图(§5.4)"]
+    A8 -->|"是"| A9["截图(§5.4)"]
     A9 --> A10{"PNG > 10KB?"}
     A10 -->|"否"| X2["报错「截图失败」"]
     A10 -->|"是"| A11["image::to_luma8 灰度化<br/>原地回写 dashboard.png"]
@@ -314,7 +314,10 @@ flowchart TD
 
 ### 5.4 截图完成判定 `shoot()`
 
-无头浏览器截图没有可靠的"完成回调"，采用的策略是**轮询 PNG 落盘尺寸稳定**：
+截图按平台分流：**macOS 优先 build.rs 用 swiftc 编译的 WKWebView sidecar**
+（`webview_shot`，写完 PNG 即退出，同步等待，自带超时），sidecar 缺失或运行失败时
+回退无头浏览器。浏览器路径没有可靠的"完成回调"，采用的策略是**轮询 PNG 落盘尺寸
+稳定**（下图为回退路径）：
 
 ```mermaid
 flowchart TD
@@ -362,7 +365,7 @@ sequenceDiagram
 ### 5.6 SSH 主动推送（可选加速）
 
 Kindle 屏保是定时轮询拉图；若希望"渲染完成即上屏"，渲染线程成功后追加一步 SSH
-触发 Kindle 端 `update.sh`（默认经 KOReader screensaver 的口令，端口 2222）：
+触发 Kindle 端 `update.sh`（经 KOReader 自带的 Dropbear SSH，端口 2222）：
 
 ```mermaid
 flowchart TD
@@ -387,7 +390,7 @@ flowchart TD
 
 `server.rs` 对 `GET /dashboard.png` 无任何特殊处理——它就是"静态文件只允许
 `out/` 下 `png/html/json` 三类扩展名"这条白名单规则的普通命中。Kindle 端
-（`kindle-fixes/`）的 online_screensaver 按自身节律向
+（`kindle-fixes/`）的 onlinescreensaver 按自身节律向
 `http://{lan_ip}:{port}/dashboard.png` 发起拉取；`lan_ip` 用
 **UDP connect 探测**（朝 `kindle_host:2222` 或 `223.5.5.5:80` 连一次，读本地地址），
 保证多网卡机器返回 Kindle 所在网段的 IP。
@@ -430,7 +433,7 @@ graph TD
 |---|---|---|
 | `config.json` | ●用户数据 | 全部配置；缺字段自动回退默认 |
 | `todo.txt` | ●用户数据 | 待办，`todo_file` 可改名 |
-| `template_*.html` | 程序文件(可改) | 16 个模板，9 个在白名单内启用 |
+| `template_*.html` | 程序文件(可改) | 5 套在白名单内启用（另含回退 template.html） |
 | `calendar_table.json` | 程序文件 | `gen_tables.py` 预生成，2024-02 ~ 2101-01 |
 | `webui.html` | 程序文件 | 配置页前端 |
 | `resources.version` | 运行时 | 升级标记（RESOURCE_VERSION 快照） |
@@ -446,7 +449,7 @@ graph TD
 ## 8. 资源嵌入与升级机制
 
 所有默认资源经 `include_str!` 编译进二进制（单文件分发），首次运行释放到数据目录；
-升级用 `RESOURCE_VERSION`（当前 "10"）与磁盘上的 `resources.version` 比对驱动：
+升级用 `RESOURCE_VERSION`（当前 "41"）与磁盘上的 `resources.version` 比对驱动：
 
 ```mermaid
 flowchart TD
@@ -475,7 +478,7 @@ flowchart TD
 
 | # | 决策 | 背景 / 动机 | 取舍与后果 |
 |---|---|---|---|
-| 1 | **无头浏览器截图当渲染引擎** | 想要 HTML/CSS 的全部排版能力而免自研排版库；模板即网页 | 依赖本机 Edge/Chrome；单帧约 1~3s；需 90s 超时兜底与完成判定（决策 5） |
+| 1 | **截图当渲染引擎**（macOS WKWebView sidecar 优先，无头浏览器回退） | 想要 HTML/CSS 的全部排版能力而免自研排版库；模板即网页 | macOS 零安装（系统 WKWebView）；浏览器路径依赖本机 Edge/Chrome，单帧约 1~3s，需 90s 超时兜底与完成判定（决策 5） |
 | 2 | **模板 = 纯 HTML+JS，数据经 `/*__DATA__*/null` 字符串替换注入** | 零服务端模板引擎；模板文件可双击离线打开（占位 null）直接调试样式 | 模板消费的是一次性数据快照；循环/条件都在前端 JS 里写 |
 | 3 | **数据模块独立容错** | 单一数据源故障不应让整页空白 | 模板必须处理 null/`weather_error`；天气的必需字段缺失仍整块失败，避免渲染残缺数据 |
 | 4 | **配置字段级容错 + `warn_once`** | Web 页/手改都可能产生单字段手误 | 坏字段回退默认值并只告警一次；只有整份 JSON 不可解析才整体回退 |
@@ -487,6 +490,8 @@ flowchart TD
 | 10 | **农历/节气离线预生成表** | 节假日接口不稳定（被 Cloudflare 拦、年份覆盖不全） | `gen_tables.py`(lunar_python) 一次生成到 2101 年，节气精确到分钟；表损坏仅降级不致命 |
 | 11 | **TLS 后端按平台拆分**（Windows schannel / 其余 rustls） | Windows 交叉编译（cargo-xwin）不需要构建 C 环 | 两套证书行为有细微差异，均接受系统信任库 |
 | 12 | **逐项对齐 Python 版语义** | 本项目是已删除的 Python 版的完全移植 | 银行家舍入(`round_py`)、`%d月%d日`不补零、周末欧几里得取余等均有回归测试锁定 |
+| 13 | **Kindle 屏保链路双插件分工**：custom-screensaver 事件驱动绘制，onlinescreensaver rtcWakeup 定时拉图 | 屏保生命周期（shield/PIN/恢复）与内容更新解耦，各自可独立替换 | 设备只有一个 RTC 闹钟：未来任何定时逻辑都必须挂在 onlinescreensaver 的 scheduler 循环里，不得新增第二个唤醒源（见 PLAN.md） |
+| 14 | **分钟级时间采用 Kindle 本地 FBInk 局刷（已立项）** | 整图每分钟重传会黑闪且耗电；HTML 模板工作流必须保留 | Mac 背景图把时间挖空并输出 layout 坐标，Kindle 每分钟用 `fbink` 画一行字；目标架构与分阶段计划见 [../PLAN.md](../PLAN.md) |
 
 ---
 
@@ -503,7 +508,8 @@ flowchart TD
 - `--virtual-time-budget=4000`：模板 JS 需在约 4s 虚拟时间内完成渲染，勿引入长轮询。
 - 壁纸抖动、灰度均在主进程 CPU 完成，1072×1448 单帧耗时可忽略。
 
-可行的演进方向（按性价比排序）：
+分钟级时钟演进已立项，目标架构与分阶段计划见 [../PLAN.md](../PLAN.md)。
+其余候选方向（按性价比排序）：
 
 1. **抓取并行化 + 失败沿用上次数据**：把 `build_data` 的各模块丢线程池并发，
    失败时读取上一帧数据缓存，消除网络抖动对当帧的影响。
