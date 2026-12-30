@@ -16,7 +16,8 @@
 | [kindle/DESIGN.md](kindle/DESIGN.md) | Web 配置页设计系统(车站翻牌视觉) |
 | [kindle/kindle-fixes/README.md](kindle/kindle-fixes/README.md) | Kindle 端修复脚本留档与 SSH 推送打通步骤 |
 | [kodi/README.md](kodi/README.md) | **Kodi 影音系统档案**:电视(192.168.1.53)+电脑(192.168.1.4)设备关系、两端配置快照、启动卡死修复记录、AF3 安装档案、NFO 现状与运维速查 |
-| [xiaomiyinxiang/README.md](xiaomiyinxiang/README.md) | **小爱音箱档案**(调研中):接入方案对比、风险清单、待办 |
+| [homehub/README.md](homehub/README.md) | **全屋控制台**:一块页面集成 音箱播报 / Kodi 电视 / Kindle 墨水屏刷新 |
+| [xiaomiyinxiang/README.md](xiaomiyinxiang/README.md) | **小爱音箱档案**:接入方案、已验证通道、一键播报 say.py |
 
 ## 目录结构
 
@@ -40,7 +41,8 @@ kindle-info-screen/
 │   │   └── *.html/json     官方指南存档(kindlemodding.org)
 │   └── USAGE.md / PLAN.md / PRODUCT.md / DESIGN.md
 ├── kodi/                   Kodi 影音系统(电视 + 电脑,档案见 kodi/README.md)
-└── xiaomiyinxiang/         小爱音箱(调研中,见 xiaomiyinxiang/README.md)
+├── xiaomiyinxiang/         小爱音箱(已接入,见 xiaomiyinxiang/README.md)
+└── homehub/                ★ 全屋控制台(8900,集成三设备,见 homehub/README.md)
 ```
 
 ## Kindle 信息屏常用操作

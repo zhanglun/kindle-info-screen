@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HOME · 全屋控制台</title>
+<style>
+:root{
+  --bg:#0c1017; --card:#141a26; --card2:#0f1520; --line:#232d3f;
+  --fg:#e7ecf3; --dim:#8b95a7; --amber:#f5b942; --ok:#34d399; --bad:#f87171;
+  --mono:ui-monospace,'Cascadia Mono',Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;padding:18px 14px 40px;background:var(--bg);color:var(--fg);
+  font-family:"Microsoft YaHei",system-ui,sans-serif;max-width:860px;margin:auto}
+header{display:flex;align-items:baseline;justify-content:space-between;margin:4px 2px 18px}
+header h1{font-size:19px;letter-spacing:6px;margin:0;font-weight:700}
+header h1 em{color:var(--amber);font-style:normal}
+#clock{font-family:var(--mono);font-size:15px;color:var(--dim);letter-spacing:1px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:760px){.grid{grid-template-columns:1fr 1fr}.card.wide{grid-column:1/-1}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px}
+.card h2{margin:0 0 10px;font-size:15px;display:flex;align-items:center;gap:8px;letter-spacing:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:#475569;flex:none}
+.dot.ok{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.dot.bad{background:var(--bad)}
+.statusline{background:var(--card2);border-radius:10px;padding:10px 12px;font-size:13px;
+  line-height:1.7;color:var(--dim);min-height:40px;margin-bottom:12px;white-space:pre-wrap}
+.statusline b{color:var(--fg);font-weight:600}
+button{border:0;border-radius:10px;padding:13px 10px;font-size:16px;color:#fff;
+  cursor:pointer;width:100%;font-family:inherit;transition:filter .15s}
+button:active{filter:brightness(.85)}
+button:disabled{opacity:.55;cursor:wait}
+.row{display:flex;gap:10px}.row>*{flex:1}
+input[type=text],select{width:100%;padding:12px;font-size:16px;border-radius:10px;margin:4px 0 10px;
+  background:var(--card2);border:1px solid var(--line);color:var(--fg);font-family:inherit}
+input[type=text]:focus,select:focus{outline:2px solid var(--amber);border-color:transparent}
+input[type=range]{width:100%;accent-color:var(--amber)}
+.vol{display:flex;align-items:center;gap:12px;margin:6px 0 12px}
+.vol button{width:46px;height:40px;padding:0;background:#223047;font-size:18px;flex:none}
+.amp{color:var(--amber)}
+.b-say{background:#8a5a00}.b-play{background:#1565c0}.b-msg{background:#c62828}
+.b-stop{background:#2e7d32}.b-nav{background:#6a1b9a}.b-exit{background:#455a64}
+.b-refresh{background:#0e7490}
+.chip{font-size:12px;color:var(--dim)}
+#preview{width:100%;border:1px solid var(--line);border-radius:10px;display:block;background:#000;min-height:60px}
+.err{color:var(--bad);font-size:12px;min-height:16px;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>HOME<em>·</em>控制台</h1>
+  <div id="clock">--:--</div>
+</header>
+
+<div class="grid">
+
+<!-- 音箱 -->
+<div class="card">
+  <h2><span class="dot" id="sp-dot"></span>音箱 <span class="chip">小爱 · 客厅</span></h2>
+  <div class="statusline" id="sp-status">连接中…</div>
+  <div class="vol">
+    <button onclick="spVol(-5)">−</button>
+    <input type="range" id="sp-vol" min="0" max="100" value="0">
+    <button onclick="spVol(5)">+</button>
+    <span class="amp mono" id="sp-volnum" style="font-family:var(--mono);width:34px;text-align:center">-</span>
+  </div>
+  <input type="text" id="sp-text" placeholder="输入文案,让音箱说出来…">
+  <button class="b-say" id="sp-say" onclick="say()">📢 播报</button>
+  <div class="err" id="sp-err"></div>
+</div>
+
+<!-- Kodi -->
+<div class="card">
+  <h2><span class="dot" id="tv-dot"></span>电视 <span class="chip">Kodi · 客厅</span></h2>
+  <div class="statusline" id="tv-status">连接中…</div>
+  <div class="row">
+    <select id="season"></select>
+    <select id="episode"></select>
+  </div>
+  <button class="b-play" onclick="tvAct('/kodi/api/play?s='+document.getElementById('season').value+'&e='+document.getElementById('episode').value)">▶ 播放选中集</button>
+  <div class="row" style="margin-top:10px">
+    <button class="b-msg" onclick="tvAct('/kodi/api/message')">🚫 提示图</button>
+    <button class="b-stop" onclick="tvAct('/kodi/api/stop')">⏹ 停止</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button class="b-nav" onclick="tvAct('/kodi/api/home')">🏠 回首页</button>
+    <button class="b-exit" onclick="tvAct('/kodi/api/exit')">⏻ 退出</button>
+  </div>
+  <div class="err" id="tv-err"></div>
+</div>
+
+<!-- Kindle -->
+<div class="card wide">
+  <h2><span class="dot" id="kd-dot"></span>墨水屏 <span class="chip">Kindle · 信息牌</span></h2>
+  <div class="statusline" id="kd-status">连接中…</div>
+  <img id="preview" alt="dashboard 预览">
+  <div class="row" style="margin-top:10px">
+    <button class="b-refresh" id="kd-refresh" onclick="kdRefresh()">↻ 立刻刷新</button>
+  </div>
+  <div class="err" id="kd-err"></div>
+</div>
+
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const fmt=s=>{s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const clock=()=>{$('clock').textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false})};
+clock();setInterval(clock,1000);
+
+async function j(url,opts){
+  try{const r=await fetch(url,opts);return await r.json();}
+  catch(e){return {ok:false,error:'请求失败: '+e};}
+}
+async function post(url,body){
+  return j(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body||{})});
+}
+function busy(btn,on){btn.disabled=on;if(on){btn.dataset.t=btn.textContent;btn.textContent='…';}
+  else if(btn.dataset.t){btn.textContent=btn.dataset.t;}}
+function dot(id,cls){$(id).className='dot'+(cls?' '+cls:'');}
+
+/* --- 音箱 --- */
+let spVolShown=null;
+async function spPoll(){
+  const r=await j('/api/speaker/status');
+  if(!r.ok){$('sp-status').textContent='云端不可达或 token 过期\n'+(r.error||'');
+    dot('sp-dot','bad');return;}
+  dot('sp-dot','ok');
+  const st={0:'空闲',1:'加载中',2:'播放中',3:'暂停'}[r.status]||'未知';
+  const prog=(r.duration>0)?`${fmt(r.position/1000)} / ${fmt(r.duration/1000)}`:'';
+  const src=r.title?r.title:(r.status===0?'无播放':(r.duration>0?'播放中(媒体)':''));
+  $('sp-status').innerHTML=`<b>${st}</b>${src?' · '+src:''}${prog?' · <span style="font-family:var(--mono)">'+prog+'</span>':''}\n音量 <b>${r.volume}</b>`;
+  if(spVolShown===null){spVolShown=r.volume;$('sp-vol').value=r.volume;}
+  else if(document.activeElement!==$('sp-vol')){$('sp-vol').value=r.volume;}
+  $('sp-volnum').textContent=r.volume;
+}
+let volTimer=null;
+$('sp-vol').addEventListener('input',e=>{
+  $('sp-volnum').textContent=e.target.value;
+  clearTimeout(volTimer);
+  volTimer=setTimeout(()=>spSetVol(+e.target.value),500);
+});
+async function spSetVol(v){
+  const r=await post('/api/speaker/volume',{value:v});
+  $('sp-err').textContent=r.ok?'':'✗ '+(r.error||'失败');
+  if(r.ok)spPoll();
+}
+async function spVol(d){const v=Math.max(0,Math.min(100,(+$('sp-vol').value||0)+d));
+  $('sp-vol').value=v;$('sp-volnum').textContent=v;await spSetVol(v);}
+async function say(){
+  const t=$('sp-text').value.trim();if(!t)return;
+  const b=$('sp-say');busy(b,true);
+  const r=await post('/api/speaker/say',{text:t});
+  busy(b,false);
+  $('sp-err').textContent=r.ok?'':'✗ '+(r.error||'失败');
+  if(r.ok){$('sp-text').value='';setTimeout(spPoll,4000);}
+}
+
+/* --- Kodi --- */
+async function tvPoll(){
+  const r=await j('/kodi/api/status');
+  if(!r.ok){$('tv-status').textContent='电视不可达(可能待机/关机)';dot('tv-dot','bad');return;}
+  dot('tv-dot',r.tv?(r.kodi?'ok':''):'bad');
+  $('tv-status').textContent=!r.tv?'电视待机/关机':!r.kodi?'Kodi 未运行(播放时会自动启动)':
+    ('Kodi 运行中'+(r.playing?'\n▶ '+r.playing:'(未播放)'));
+}
+async function tvAct(url){
+  $('tv-err').textContent='执行中…';
+  const r=await j(url);
+  $('tv-err').textContent=r.ok?'✓ '+(r.msg||'完成'):'✗ '+(r.error||'失败');
+  setTimeout(tvPoll,3000);
+}
+async function tvLists(){
+  const l=await j('/kodi/api/episodes');
+  if(!l||!l.seasons)return;
+  const sSel=$('season'),eSel=$('episode');
+  sSel.innerHTML='';l.seasons.forEach(sn=>{const o=document.createElement('option');
+    o.value=sn;o.text='第 '+sn+' 季';sSel.appendChild(o);});
+  const fill=()=>{eSel.innerHTML='';(l.eps[sSel.value]||[]).forEach(ep=>{
+    const o=document.createElement('option');o.value=ep.e;
+    o.text='第 '+ep.e+' 集 '+(ep.t||'');eSel.appendChild(o);});};
+  sSel.onchange=fill;fill();
+}
+
+/* --- Kindle --- */
+async function kdPoll(){
+  const r=await j('/api/kindlescreen/status');
+  if(r.error){$('kd-status').textContent='渲染服务未运行(8787)\n'+r.error;dot('kd-dot','bad');return;}
+  dot('kd-dot','ok');
+  const lr=r.last_render||'?';
+  $('kd-status').innerHTML=`模板 <b>${r.template||'?'}</b> · ${r.orientation||'?'} · 最近渲染 <b>${String(lr).slice(0,19)}</b>`;
+  $('preview').src=`http://${location.hostname}:8787/dashboard.png?t=`+Date.now();
+}
+async function kdRefresh(){
+  const b=$('kd-refresh');busy(b,true);
+  const r=await post('/api/kindlescreen/refresh',{});
+  busy(b,false);
+  $('kd-err').textContent=r.ok===false?'✗ '+(r.error||'失败'):'✓ 刷新信号已发,几秒后更新';
+  if(r.ok!==false)setTimeout(kdPoll,6000);
+}
+
+spPoll();setInterval(spPoll,5000);
+tvPoll();setInterval(tvPoll,15000);
+kdPoll();setInterval(kdPoll,10000);
+tvLists();
+</script>
+</body>
+</html>
