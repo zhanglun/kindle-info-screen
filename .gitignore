@@ -28,3 +28,6 @@ kindle/dashboard-rs/out/
 # 渲染引擎实测的产物目录与编译出的对比工具
 kindle/experiments/render-bench/out/
 kindle/experiments/render-bench/diff
+
+# 小爱音箱:第三方工具克隆(自带 .git,不入库)
+xiaomiyinxiang/xiaomi-home-mcp/

@@ -95,6 +95,13 @@ adb -s 192.168.1.53:5555 shell "cat /sdcard/Android/data/org.xbmc.kodi/files/.ko
 
 ## 8. 锁屏提示规则（2026-12-28 新增，长期有效）
 
+**网页遥控（12-29 新增）**：电脑常驻服务 kodi_remote.py（开机自启，端口 8123，防火墙已放行）。浏览器打开 http://192.168.1.4:8123 （手机连同一 WiFi 也可）：
+- 大按钮「显示小朋友提示图」= 自动拉起 Kodi 并全屏锁屏图
+- 「播放选中集」= 佩奇任意季/集下拉选择直接播放
+- 停止 / 回首页 / 退出 Kodi；状态栏每 12 秒自动刷新
+- 源码 kodi-tools\kodi_remote.py；开机自启 Startup\kodi-remote.vbs
+
+
 **用途**：告诉电视机前的小朋友"不能看电视了"。
 
 - 图片源：`C:\Users\zhang\AppData\Local\kodi-tools\tv_message.png`（黑底大字："小朋友 / 不能看电视了哦 / 去休息吧，明天再见！"+时间戳）
