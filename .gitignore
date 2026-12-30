@@ -1,5 +1,5 @@
 # 参考用的第三方仓库克隆(自带 .git,不入库)
-jailbreak-tools/kindle-screensavers/
+kindle/jailbreak-tools/kindle-screensavers/
 
 # 运行日志
 *.log
@@ -9,22 +9,22 @@ __pycache__/
 .venv/
 
 # Rust 构建产物与打包出的 .app(运行时数据目录 out/ 也在 target/ 内)
-dashboard-rs/target/
-dashboard-rs/*.app
+kindle/dashboard-rs/target/
+kindle/dashboard-rs/*.app
 
 # Windows 交叉编译产物
-dashboard-rs/dist-windows/
-dashboard-rs/*.zip
+kindle/dashboard-rs/dist-windows/
+kindle/dashboard-rs/*.zip
 
 # 本机/设备私钥，禁止提交
-/kindle-fixes/dropbear_ed25519_host_key
+/kindle/kindle-fixes/dropbear_ed25519_host_key
 
 # 渲染运行时输出(dashboard.png/渲染中间件/预览图)
-dashboard-rs/out/
+kindle/dashboard-rs/out/
 
 # 旧 Python 版遗留目录(含 dropbear 主机私钥,永不入库;确认无用后可整体删除)
 /dashboard/
 
 # 渲染引擎实测的产物目录与编译出的对比工具
-experiments/render-bench/out/
-experiments/render-bench/diff
+kindle/experiments/render-bench/out/
+kindle/experiments/render-bench/diff

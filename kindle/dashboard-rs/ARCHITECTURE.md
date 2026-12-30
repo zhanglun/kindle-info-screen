@@ -12,7 +12,7 @@
 农历」等信息渲染成一张 Kindle 墨水屏尺寸的灰度 PNG，Kindle 屏保通过局域网 HTTP
 拉取显示（可选 SSH 主动推送触发）。**
 
-系统只有两个"端"：桌面服务进程（本仓库）与 Kindle 墨水屏（`kindle-fixes/` 留档的
+系统只有两个"端"：桌面服务进程（本仓库）与 Kindle 墨水屏（`../kindle-fixes/` 留档的
 onlinescreensaver 定时拉图 + custom-screensaver 屏保绘制）。桌面进程对外是「数据的
 消费者」（抓公网 API）+「图片的提供者」（HTTP 供图）双重身份。
 
@@ -402,7 +402,7 @@ flowchart TD
 
 `server.rs` 对 `GET /dashboard.png` 无任何特殊处理——它就是"静态文件只允许
 `out/` 下 `png/html/json` 三类扩展名"这条白名单规则的普通命中。Kindle 端
-（`kindle-fixes/`）的 onlinescreensaver 按自身节律向
+（`../kindle-fixes/`）的 onlinescreensaver 按自身节律向
 `http://{lan_ip}:{port}/dashboard.png` 发起拉取；`lan_ip` 用
 **UDP connect 探测**（朝 `kindle_host:2222` 或 `223.5.5.5:80` 连一次，读本地地址），
 保证多网卡机器返回 Kindle 所在网段的 IP。
