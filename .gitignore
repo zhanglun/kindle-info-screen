@@ -31,3 +31,9 @@ kindle/experiments/render-bench/diff
 
 # 小爱音箱:第三方工具克隆(自带 .git,不入库)
 xiaomiyinxiang/xiaomi-home-mcp/
+
+# 小爱音箱 TTS 产物(音频/临时脚本/日志)
+xiaomiyinxiang/tts/*.wav
+xiaomiyinxiang/tts/*.mp3
+xiaomiyinxiang/tts/say.ps1
+xiaomiyinxiang/tts/server_log.txt
