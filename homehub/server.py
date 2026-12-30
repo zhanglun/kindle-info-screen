@@ -14,6 +14,7 @@
 import asyncio
 import json
 import sys
+import threading
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -36,6 +37,10 @@ except Exception as e:
     SPEAKER_ERR = str(e)[:200]
 
 SPEAKER_DID = "6c24885b-742f-4251-aeb0-f4ad6b234600"
+
+# CSRF 防护:浏览器跨站 POST 必带 Origin 头,拒绝非本服务来源;curl/脚本不带则放行
+ALLOWED_ORIGINS = {f"http://192.168.1.4:{PORT}", f"http://127.0.0.1:{PORT}",
+                   f"http://localhost:{PORT}"}
 
 
 def proxy(url: str, method="GET", payload=None, timeout=25):
@@ -66,6 +71,17 @@ async def speaker_status():
             "title": song.get("title")}
 
 
+# 常驻事件循环:session 绑定首条循环,不能用 asyncio.run(每次新建即关)
+# ThreadingHTTPServer 多线程并发,run_until_complete 需锁串行化
+LOOP = asyncio.new_event_loop()
+LOOP_LOCK = threading.Lock()
+
+
+def run_async(coro):
+    with LOOP_LOCK:
+        return LOOP.run_until_complete(coro)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
@@ -91,6 +107,9 @@ class Handler(BaseHTTPRequestHandler):
             return json.loads(raw.decode("gbk", errors="replace"))
 
     def do_GET(self):
+        origin = self.headers.get("Origin")
+        if origin and origin not in ALLOWED_ORIGINS:
+            return self._json({"ok": False, "error": "forbidden origin"})
         p = self.path
         if p == "/" or p == "/index.html":
             return self._send((BASE / "index.html").read_bytes(), "text/html; charset=utf-8")
@@ -98,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
             if p == "/api/speaker/status":
                 if not SPEAKER_OK:
                     return self._json({"ok": False, "error": SPEAKER_ERR})
-                return self._json(asyncio.run(speaker_status()))
+                return self._json(run_async(speaker_status()))
             if p == "/api/kindlescreen/status":
                 return self._json(proxy(KINDLE + "/api/status", timeout=3))
             if p.startswith("/kodi/api/"):
@@ -108,6 +127,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": False, "error": str(e)[:150]})
 
     def do_POST(self):
+        origin = self.headers.get("Origin")
+        if origin and origin not in ALLOWED_ORIGINS:
+            return self._json({"ok": False, "error": "forbidden origin"})
         p = self.path
         try:
             body = self._body()
@@ -119,13 +141,13 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "文案为空"})
                 mp3 = speaker.synthesize(text)
                 speaker.ensure_server()
-                asyncio.run(speaker.play(mp3))
+                run_async(speaker.play(mp3))
                 return self._json({"ok": True, "msg": "播报中: " + text[:40]})
             if p == "/api/speaker/volume":
                 v = max(0, min(100, int(body.get("value", -1))))
                 if v < 0:
                     return self._json({"ok": False, "error": "音量需 0-100"})
-                r = asyncio.run(_set_volume(v))
+                r = run_async(_set_volume(v))
                 return self._json({"ok": bool(r), "msg": f"音量 {v}"})
             if p == "/api/kindlescreen/refresh":
                 return self._json(proxy(KINDLE + "/api/refresh", "POST", {}, timeout=10))
@@ -141,6 +163,7 @@ async def _set_volume(v):
 
 
 if __name__ == "__main__":
+    ThreadingHTTPServer.allow_reuse_address = True
     srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
     print(f"homehub 运行中: http://192.168.1.4:{PORT} (手机同 WiFi)", flush=True)
     srv.serve_forever()
