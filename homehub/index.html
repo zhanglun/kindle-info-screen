@@ -106,7 +106,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 <div class="card wide">
   <h2><span class="dot" id="kd-dot"></span>墨水屏 <span class="chip">Kindle · 信息牌</span></h2>
   <div class="statusline" id="kd-status">连接中…</div>
-  <img id="preview" alt="dashboard 预览">
+  <img id="preview" alt="" style="display:none">
   <div class="row" style="margin-top:10px">
     <button class="b-refresh" id="kd-refresh" onclick="kdRefresh()">↻ 立刻刷新</button>
   </div>
@@ -238,11 +238,17 @@ async function tvLists(){
 /* --- Kindle --- */
 async function kdPoll(){
   const r=await j('/api/kindlescreen/status');
-  if(r.error){$('kd-status').textContent='渲染服务未运行(8787)\n'+r.error;dot('kd-dot','bad');return;}
-  dot('kd-dot','ok');
-  const lr=r.last_render||'?';
-  $('kd-status').innerHTML=`模板 <b>${r.template||'?'}</b> · ${r.orientation||'?'} · 最近渲染 <b>${String(lr).slice(0,19)}</b>`;
-  $('preview').src=`http://${location.hostname}:8787/dashboard.png?t=`+Date.now();
+  const img=$('preview');
+  if(r.error){$('kd-status').textContent='渲染服务未运行(8787)\n'+r.error;dot('kd-dot','bad');
+    img.style.display='none';return;}
+  dot('kd-dot','ok');img.style.display='block';
+  $('kd-status').innerHTML=`模板 <b>${r.template||'?'}</b> · ${r.orientation||'?'} · 最近渲染 <b>${String(r.last_render||'?').slice(0,19)}</b>`;
+  // 预览图最多 60 秒才重载一次,服务不可达时不闪破图
+  const url=`http://${location.hostname}:8787/dashboard.png`;
+  if(img.dataset.ok!=='1' || Date.now()-(+img.dataset.t||0)>60000){
+    img.dataset.ok='1';img.dataset.t=Date.now();
+    img.src=url+(url.includes('?')?'&':'?')+'t='+Date.now();
+  }
 }
 async function kdRefresh(){
   const b=$('kd-refresh');busy(b,true);
@@ -253,6 +259,7 @@ async function kdRefresh(){
 }
 
 spPoll();setInterval(spPoll,5000);
+$('preview').addEventListener('error',()=>{$('preview').style.display='none';});
 tvPoll();setInterval(tvPoll,15000);
 kdPoll();setInterval(kdPoll,10000);
 tvLists();tvHistory();spExtras();
