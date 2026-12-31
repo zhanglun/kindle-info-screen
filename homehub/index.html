@@ -89,7 +89,7 @@ input[type=range]{width:100%;accent-color:var(--amber)}
   </div>
   <button class="b-play" onclick="tvAct('/kodi/api/play?s='+document.getElementById('season').value+'&e='+document.getElementById('episode').value)">▶ 播放选中集</button>
   <div class="row" style="margin-top:10px">
-    <button class="b-msg" onclick="tvAct('/kodi/api/message')">🚫 提示图</button>
+    <button class="b-msg" id="tv-msg" onclick="tvMsg()">🚫 显示提示图</button>
     <button class="b-stop" onclick="tvAct('/kodi/api/stop')">⏹ 停止</button>
   </div>
   <div class="row" style="margin-top:10px">
@@ -186,10 +186,27 @@ async function spHist(){
 /* --- Kodi --- */
 async function tvPoll(){
   const r=await j('/kodi/api/status');
-  if(!r.ok){$('tv-status').textContent='电视不可达(可能待机/关机)';dot('tv-dot','bad');return;}
+  if(!r.ok){$('tv-status').textContent='电视不可达(可能待机/关机)';dot('tv-dot','bad');setMsgBtn(false);return;}
   dot('tv-dot',r.tv?(r.kodi?'ok':''):'bad');
-  $('tv-status').textContent=!r.tv?'电视待机/关机':!r.kodi?'Kodi 未运行(播放时会自动启动)':
-    ('Kodi 运行中'+(r.playing?'\n▶ '+r.playing:'(未播放)'));
+  if(!r.tv){$('tv-status').textContent='电视待机/关机';setMsgBtn(false);return;}
+  if(!r.kodi){$('tv-status').textContent='Kodi 未运行(播放时会自动启动)';setMsgBtn(false);return;}
+  setMsgBtn(!!r.message);
+  $('tv-status').textContent='Kodi 运行中'+(r.message?'\n🖼 提示图显示中(视频已暂停)':'')+(r.playing?'\n▶ '+r.playing:'(未播放)');
+}
+function setMsgBtn(shown){
+  const b=$('tv-msg');if(!b)return;
+  b.textContent=shown?'🖼 关闭提示图(继续播放)':'🚫 显示提示图(暂停)';
+  b.style.background=shown?'#2e7d32':'#c62828';
+}
+let msgShown=false;
+async function tvMsg(){
+  msgShown=!msgShown;setMsgBtn(msgShown);
+  const b=$('tv-msg');busy(b,true);
+  const r=await j(msgShown?'/kodi/api/message':'/kodi/api/message/close');
+  busy(b,false);
+  if(!r.ok){msgShown=!msgShown;setMsgBtn(msgShown);}
+  $('tv-err').textContent=r.ok?'✓ '+(r.msg||'完成'):'✗ '+(r.error||'失败');
+  setTimeout(tvPoll,2500);
 }
 async function tvAct(url){
   $('tv-err').textContent='执行中…';
