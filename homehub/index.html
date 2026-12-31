@@ -89,6 +89,15 @@ input[type=range]{width:100%;accent-color:var(--amber)}
   </div>
   <button class="b-play" onclick="tvAct('/kodi/api/play?s='+document.getElementById('season').value+'&e='+document.getElementById('episode').value)">▶ 播放选中集</button>
   <div class="row" style="margin-top:10px">
+    <select id="epcount">
+      <option value="1">连播 1 集</option>
+      <option value="2">连播 2 集</option>
+      <option value="3" selected>连播 3 集</option>
+      <option value="5">连播 5 集</option>
+    </select>
+    <button class="b-play" onclick="tvAct('/kodi/api/playn?s='+document.getElementById('season').value+'&e='+document.getElementById('episode').value+'&n='+document.getElementById('epcount').value)">▶ 连播(播完弹提示图)</button>
+  </div>
+  <div class="row" style="margin-top:10px">
     <button class="b-msg" id="tv-msg" onclick="tvMsg()">🚫 显示提示图</button>
     <button class="b-stop" onclick="tvAct('/kodi/api/stop')">⏹ 停止</button>
   </div>
