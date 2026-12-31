@@ -45,6 +45,13 @@ input[type=range]{width:100%;accent-color:var(--amber)}
 .chip{font-size:12px;color:var(--dim)}
 #preview{width:100%;border:1px solid var(--line);border-radius:10px;display:block;background:#000;min-height:60px}
 .err{color:var(--bad);font-size:12px;min-height:16px;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:6px 12px;font-size:13px;background:#223047;color:var(--fg);border-radius:999px;width:auto}
+.hist{margin-top:8px;font-size:13px;color:var(--dim);max-height:180px;overflow-y:auto}
+.hist-item{padding:7px 10px;border-radius:8px;cursor:pointer;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.hist-item:hover{background:#1c2434;color:var(--fg)}
+.hist-item .ts{color:#5b6575;font-size:12px;flex:none;font-family:var(--mono)}
+.hist-title{font-size:12px;color:#5b6575;margin:10px 0 2px;letter-spacing:2px}
 </style>
 </head>
 <body>
@@ -67,6 +74,9 @@ input[type=range]{width:100%;accent-color:var(--amber)}
   </div>
   <input type="text" id="sp-text" placeholder="输入文案,让音箱说出来…">
   <button class="b-say" id="sp-say" onclick="say()">📢 播报</button>
+  <div class="chips" id="sp-presets"></div>
+  <div class="hist-title">最近播报(点击重发)</div>
+  <div class="hist" id="sp-history"></div>
   <div class="err" id="sp-err"></div>
 </div>
 
@@ -88,6 +98,8 @@ input[type=range]{width:100%;accent-color:var(--amber)}
     <button class="b-exit" onclick="tvAct('/kodi/api/exit')">⏻ 退出</button>
   </div>
   <div class="err" id="tv-err"></div>
+  <div class="hist-title">最近播放</div>
+  <div class="hist" id="tv-history"></div>
 </div>
 
 <!-- Kindle -->
@@ -148,13 +160,36 @@ async function spSetVol(v){
 }
 async function spVol(d){const v=Math.max(0,Math.min(100,(+$('sp-vol').value||0)+d));
   $('sp-vol').value=v;$('sp-volnum').textContent=v;await spSetVol(v);}
-async function say(){
-  const t=$('sp-text').value.trim();if(!t)return;
+function chipBtn(text){
+  const b=document.createElement('button');b.className='chip';b.textContent=text;
+  b.onclick=()=>sayText(text);return b;
+}
+function histItem(text,ts){
+  const d=document.createElement('div');d.className='hist-item';
+  const s=document.createElement('span');s.textContent=text;
+  const t=document.createElement('span');t.className='ts';
+  t.textContent=new Date(ts*1000).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+  d.append(s,t);d.onclick=()=>sayText(text);return d;
+}
+async function sayText(t){
+  if(!t)return;
   const b=$('sp-say');busy(b,true);
   const r=await post('/api/speaker/say',{text:t});
   busy(b,false);
   $('sp-err').textContent=r.ok?'':'✗ '+(r.error||'失败');
-  if(r.ok){$('sp-text').value='';setTimeout(spPoll,4000);}
+  if(r.ok){$('sp-text').value='';spHist();setTimeout(spPoll,4000);}
+}
+async function say(){sayText($('sp-text').value.trim());}
+async function spExtras(){
+  const p=await j('/api/presets');
+  const box=$('sp-presets');box.innerHTML='';
+  (p.items||[]).forEach(t=>box.append(chipBtn(t)));
+  spHist();
+}
+async function spHist(){
+  const h=await j('/api/speaker/history');
+  const box=$('sp-history');box.innerHTML='';
+  (h.items||[]).forEach(it=>box.append(histItem(it.text,it.ts)));
 }
 
 /* --- Kodi --- */
@@ -170,6 +205,23 @@ async function tvAct(url){
   const r=await j(url);
   $('tv-err').textContent=r.ok?'✓ '+(r.msg||'完成'):'✗ '+(r.error||'失败');
   setTimeout(tvPoll,3000);
+  if(url.includes('/play'))setTimeout(tvHistory,8000);
+}
+async function tvHistory(){
+  const r=await j('/kodi/api/history');
+  const box=$('tv-history');
+  if(!r.ok){box.innerHTML='<div class="hist-item">'+(r.error||'无数据')+'</div>';return;}
+  box.innerHTML='<div class="hist-title">最近播放</div>';
+  const items=r.items||[];
+  if(!items.length){box.innerHTML+='<div class="hist-item">无播放记录</div>';return;}
+  items.forEach(it=>{
+    const d=document.createElement('div');d.className='hist-item';d.style.cursor='default';
+    const s=document.createElement('span');
+    s.textContent=(it.show||'?')+' S'+it.s+'E'+it.e+(it.t?' 「'+it.t+'」':'');
+    const t=document.createElement('span');t.className='ts';
+    t.textContent=(it.at||'').replace('T',' ');
+    d.append(s,t);box.append(d);
+  });
 }
 async function tvLists(){
   const l=await j('/kodi/api/episodes');
@@ -203,7 +255,7 @@ async function kdRefresh(){
 spPoll();setInterval(spPoll,5000);
 tvPoll();setInterval(tvPoll,15000);
 kdPoll();setInterval(kdPoll,10000);
-tvLists();
+tvLists();tvHistory();spExtras();
 </script>
 </body>
 </html>

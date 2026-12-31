@@ -15,6 +15,7 @@ import asyncio
 import json
 import sys
 import threading
+import time
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,6 +38,25 @@ except Exception as e:
     SPEAKER_ERR = str(e)[:200]
 
 SPEAKER_DID = "6c24885b-742f-4251-aeb0-f4ad6b234600"
+
+# 播报历史(本地持久化,不入库)与常用语预设
+HISTORY_FILE = BASE / "history.json"
+PRESETS_FILE = BASE / "presets.json"
+DEFAULT_PRESETS = ["张子由,快吃饭", "张子由,快写作业", "张子由,快睡觉",
+                   "张子由,快准备出门", "时间到了,该关电视了"]
+
+
+def load_json(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def record_say(text: str):
+    items = load_json(HISTORY_FILE, [])
+    items.insert(0, {"text": text, "ts": int(time.time())})
+    HISTORY_FILE.write_text(json.dumps(items[:50], ensure_ascii=False), encoding="utf-8")
 
 # CSRF 防护:浏览器跨站 POST 必带 Origin 头,拒绝非本服务来源;curl/脚本不带则放行
 ALLOWED_ORIGINS = {f"http://192.168.1.4:{PORT}", f"http://127.0.0.1:{PORT}",
@@ -118,6 +138,10 @@ class Handler(BaseHTTPRequestHandler):
                 if not SPEAKER_OK:
                     return self._json({"ok": False, "error": SPEAKER_ERR})
                 return self._json(run_async(speaker_status()))
+            if p == "/api/speaker/history":
+                return self._json({"ok": True, "items": load_json(HISTORY_FILE, [])[:20]})
+            if p == "/api/presets":
+                return self._json({"ok": True, "items": load_json(PRESETS_FILE, DEFAULT_PRESETS)})
             if p == "/api/kindlescreen/status":
                 return self._json(proxy(KINDLE + "/api/status", timeout=3))
             if p.startswith("/kodi/api/"):
@@ -142,6 +166,7 @@ class Handler(BaseHTTPRequestHandler):
                 mp3 = speaker.synthesize(text)
                 speaker.ensure_server()
                 run_async(speaker.play(mp3))
+                record_say(text)
                 return self._json({"ok": True, "msg": "播报中: " + text[:40]})
             if p == "/api/speaker/volume":
                 v = max(0, min(100, int(body.get("value", -1))))
