@@ -98,19 +98,11 @@ input[type=range]{width:100%;accent-color:var(--amber)}
     <button class="b-exit" onclick="tvAct('/kodi/api/exit')">⏻ 退出</button>
   </div>
   <div class="err" id="tv-err"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="b-refresh" id="tv-check" onclick="tvConnect()">🔍 检测电视</button>
+  </div>
   <div class="hist-title">最近播放</div>
   <div class="hist" id="tv-history"></div>
-</div>
-
-<!-- Kindle -->
-<div class="card wide">
-  <h2><span class="dot" id="kd-dot"></span>墨水屏 <span class="chip">Kindle · 信息牌</span></h2>
-  <div class="statusline" id="kd-status">连接中…</div>
-  <img id="preview" alt="" style="display:none">
-  <div class="row" style="margin-top:10px">
-    <button class="b-refresh" id="kd-refresh" onclick="kdRefresh()">↻ 立刻刷新</button>
-  </div>
-  <div class="err" id="kd-err"></div>
 </div>
 
 </div>
@@ -207,6 +199,13 @@ async function tvAct(url){
   setTimeout(tvPoll,3000);
   if(url.includes('/play'))setTimeout(tvHistory,8000);
 }
+async function tvConnect(){
+  const b=$('tv-check');busy(b,true);
+  const r=await j('/kodi/api/connect');
+  busy(b,false);
+  $('tv-err').textContent=r.ok?'✓ '+r.msg:'✗ '+(r.error||'失败');
+  setTimeout(tvPoll,1000);
+}
 async function tvHistory(){
   const r=await j('/kodi/api/history');
   const box=$('tv-history');
@@ -235,33 +234,8 @@ async function tvLists(){
   sSel.onchange=fill;fill();
 }
 
-/* --- Kindle --- */
-async function kdPoll(){
-  const r=await j('/api/kindlescreen/status');
-  const img=$('preview');
-  if(r.error){$('kd-status').textContent='渲染服务未运行(8787)\n'+r.error;dot('kd-dot','bad');
-    img.style.display='none';return;}
-  dot('kd-dot','ok');img.style.display='block';
-  $('kd-status').innerHTML=`模板 <b>${r.template||'?'}</b> · ${r.orientation||'?'} · 最近渲染 <b>${String(r.last_render||'?').slice(0,19)}</b>`;
-  // 预览图最多 60 秒才重载一次,服务不可达时不闪破图
-  const url=`http://${location.hostname}:8787/dashboard.png`;
-  if(img.dataset.ok!=='1' || Date.now()-(+img.dataset.t||0)>60000){
-    img.dataset.ok='1';img.dataset.t=Date.now();
-    img.src=url+(url.includes('?')?'&':'?')+'t='+Date.now();
-  }
-}
-async function kdRefresh(){
-  const b=$('kd-refresh');busy(b,true);
-  const r=await post('/api/kindlescreen/refresh',{});
-  busy(b,false);
-  $('kd-err').textContent=r.ok===false?'✗ '+(r.error||'失败'):'✓ 刷新信号已发,几秒后更新';
-  if(r.ok!==false)setTimeout(kdPoll,6000);
-}
-
 spPoll();setInterval(spPoll,5000);
-$('preview').addEventListener('error',()=>{$('preview').style.display='none';});
 tvPoll();setInterval(tvPoll,15000);
-kdPoll();setInterval(kdPoll,10000);
 tvLists();tvHistory();spExtras();
 </script>
 </body>

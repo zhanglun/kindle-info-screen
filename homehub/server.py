@@ -24,7 +24,6 @@ BASE = Path(__file__).resolve().parent
 REPO = BASE.parent
 PORT = 8900
 KODI = "http://127.0.0.1:8123"
-KINDLE = "http://127.0.0.1:8787"
 
 # --- 音箱(复用已验证的 say.py / mcp_server) ---
 sys.path.insert(0, str(REPO / "xiaomiyinxiang"))
@@ -142,8 +141,6 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json({"ok": True, "items": load_json(HISTORY_FILE, [])[:20]})
             if p == "/api/presets":
                 return self._json({"ok": True, "items": load_json(PRESETS_FILE, DEFAULT_PRESETS)})
-            if p == "/api/kindlescreen/status":
-                return self._json(proxy(KINDLE + "/api/status", timeout=3))
             if p.startswith("/kodi/api/"):
                 return self._json(proxy(KODI + p[len("/kodi"):], timeout=60))
             self._json({"ok": False, "error": "未知路径"})
@@ -174,8 +171,6 @@ class Handler(BaseHTTPRequestHandler):
                     return self._json({"ok": False, "error": "音量需 0-100"})
                 r = run_async(_set_volume(v))
                 return self._json({"ok": bool(r), "msg": f"音量 {v}"})
-            if p == "/api/kindlescreen/refresh":
-                return self._json(proxy(KINDLE + "/api/refresh", "POST", {}, timeout=10))
             self._json({"ok": False, "error": "未知路径"})
         except Exception as e:
             self._json({"ok": False, "error": str(e)[:150]})
